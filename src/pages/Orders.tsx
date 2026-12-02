@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { getToken, getTokenPayload } from '../auth/token'
+import { getPushPermission, isPushSupported, subscribeToPush } from '../push/push'
 import './Orders.css'
 
 type Order = {
@@ -22,6 +23,17 @@ export default function Orders() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const [pushPermission, setPushPermission] = useState(getPushPermission())
+
+  const handleEnableNotifications = async () => {
+    try {
+      await subscribeToPush()
+      setPushPermission('granted')
+      setMessage('Notificaciones activadas')
+    } catch (pushError) {
+      setError(pushError instanceof Error ? pushError.message : 'No se pudieron activar las notificaciones')
+    }
+  }
 
   const loadOrders = async () => {
     setLoading(true)
@@ -77,6 +89,9 @@ export default function Orders() {
         <div>
           <Link to={isAdmin ? '/dashboard' : '/store'}>{isAdmin ? 'Volver al panel' : 'Volver a la tienda'}</Link>
           <button onClick={loadOrders}>Actualizar estados</button>
+          {isPushSupported() && pushPermission !== 'granted' && (
+            <button onClick={handleEnableNotifications}>Activar notificaciones</button>
+          )}
         </div>
       </div>
       {error && <div className="orders-error">{error}</div>}
